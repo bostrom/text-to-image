@@ -11,8 +11,9 @@ import { wrapText } from './wrapText';
 const setTextStyles = (
   ctx: CanvasRenderingContext2D,
   conf: ComputedOptions,
+  fontSize = conf.fontSize,
 ) => {
-  ctx.font = `${conf.fontWeight.toString()} ${conf.fontSize.toString()}px ${conf.fontFamily}`;
+  ctx.font = `${conf.fontWeight.toString()} ${fontSize.toString()}px ${conf.fontFamily}`;
   ctx.textAlign = conf.textAlign;
   ctx.textBaseline = 'top';
 };
@@ -102,6 +103,10 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
   });
 
   ctx.restore();
+
+  // Extensions draw in device pixels, and may rely on the text styles
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  setTextStyles(ctx, conf, fontSize * conf.scale);
 
   return canvas;
 };
