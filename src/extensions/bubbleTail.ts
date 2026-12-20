@@ -6,11 +6,15 @@ export interface BubbleTailOptions {
   height: number;
 }
 
-export default ({ width, height }: BubbleTailOptions) =>
+export default (options: BubbleTailOptions) =>
   (canvas: Canvas, conf: ComputedOptions) => {
-    if (width <= 0 || height <= 0) {
+    if (options.width <= 0 || options.height <= 0) {
       return canvas;
     }
+
+    // The canvas is in device pixels, the options in image pixels
+    const width = options.width * conf.scale;
+    const height = options.height * conf.scale;
 
     // create a new bigger canvas to accommodate the tail
     const tailedCanvas = createCanvas(canvas.width, canvas.height + height);
