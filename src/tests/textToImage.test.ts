@@ -426,8 +426,6 @@ describe('the text-to-image generator', () => {
 
   it('should support leading non-breaking spaces', async () => {
     const uri = await generate(
-      // Keep each paragraph on one line, so the result doesn't depend on
-      // how the installed fonts wrap the text
       `\xA0\xA0\xA0Duis mollis\n\xA0\xA0\xA0\xA0\xA0Aenean eu leo`,
     );
 
@@ -436,7 +434,6 @@ describe('the text-to-image generator', () => {
     const whitePixels1 = countWhitePixels(imageData, 0, 0, 20, 30);
     expect(whitePixels1).toBe(20 * 30);
 
-    // Second line: starts at y = margin + lineHeight = 38
     const whitePixels2 = countWhitePixels(imageData, 0, 38, 30, 66);
     expect(whitePixels2).toBe(30 * (66 - 38));
 
@@ -506,7 +503,6 @@ describe('the text-to-image generator', () => {
     });
   });
   it('should only register a custom font once', async () => {
-    // Same module instance that textToImage uses
     const canvasModule = jest.requireActual<typeof import('canvas')>('canvas');
     const registerSpy = jest.spyOn(canvasModule, 'registerFont');
     const options = {
@@ -525,7 +521,6 @@ describe('the text-to-image generator', () => {
   it('should let long words overflow by default', async () => {
     const uri = await generate('x'.repeat(200));
 
-    // 1 line: lineHeight + 2 * margin
     expect(sizeOf(uriToBuf(uri)).height).toBe(48);
   });
 
@@ -534,8 +529,6 @@ describe('the text-to-image generator', () => {
     const normalUri = await generate(text);
     const breakWordUri = await generate(text, { wordBreak: 'break-word' });
 
-    // With 'normal' the URL overflows on a single line, with 'break-word'
-    // it continues on the following lines
     const normalHeight = sizeOf(uriToBuf(normalUri)).height;
     const breakWordHeight = sizeOf(uriToBuf(breakWordUri)).height;
     expect(breakWordHeight).toBeGreaterThan(normalHeight);
@@ -555,14 +548,9 @@ describe('the text-to-image generator', () => {
     const bottom = await readImageData(uriToBuf(bottomUri));
     const { width, height } = bottom;
 
-    // The text block (lineHeight 28) moves from the top margin down to the
-    // bottom margin, ignoring the whitespace below the last line:
-    // 100 - 10 (margin) - 28 (lineHeight) + 10 (lineHeight - fontSize) = 72
     const shift = 72 - 10;
     const rowBytes = width * 4;
 
-    // Compare pixel data instead of counting pixels, so the result doesn't
-    // depend on the metrics of the installed fonts
     expect(countWhitePixels(bottom, 0, 0, width, shift)).toBe(width * shift);
     expect(bottom.frames[0].data.slice(shift * rowBytes)).toEqual(
       top.frames[0].data.slice(0, (height - shift) * rowBytes),
@@ -587,8 +575,6 @@ describe('the text-to-image generator', () => {
     const pixelAt = (x: number, y: number) =>
       data.slice((y * width + x) * 4, (y * width + x) * 4 + 4);
 
-    // A pixel in the top margin should have the same color as the pixel
-    // straight below it in the text area
     expect(pixelAt(200, 20)).toEqual(pixelAt(200, 5));
   });
 });

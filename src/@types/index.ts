@@ -24,17 +24,7 @@ export interface GenerateOptions {
   maxWidth?: number;
   textAlign?: CanvasTextAlign;
   textColor?: string;
-  /**
-   * Vertical alignment of the text, only applies with `customHeight`.
-   * @default 'top'
-   */
   verticalAlign?: VerticalAlign | (string & {});
-  /**
-   * How to handle words that are wider than the text area on their own.
-   * `'normal'` lets them overflow and get clipped, `'break-word'` breaks
-   * them onto multiple lines.
-   * @default 'normal'
-   */
   wordBreak?: WordBreak;
   extensions?: Extension[];
 }
