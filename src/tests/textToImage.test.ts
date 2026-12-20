@@ -426,7 +426,9 @@ describe('the text-to-image generator', () => {
 
   it('should support leading non-breaking spaces', async () => {
     const uri = await generate(
-      `\xA0\xA0\xA0Duis mollis, est non commodo luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit. \n\xA0\xA0\xA0\xA0\xA0Aenean eu leo quam. Pellentesque ornare sem lacinia quam venenatis vestibulum.`,
+      // Keep each paragraph on one line, so the result doesn't depend on
+      // how the installed fonts wrap the text
+      `\xA0\xA0\xA0Duis mollis\n\xA0\xA0\xA0\xA0\xA0Aenean eu leo`,
     );
 
     const imageData = await readImageData(uriToBuf(uri));
@@ -434,8 +436,9 @@ describe('the text-to-image generator', () => {
     const whitePixels1 = countWhitePixels(imageData, 0, 0, 20, 30);
     expect(whitePixels1).toBe(20 * 30);
 
-    const whitePixels2 = countWhitePixels(imageData, 0, 90, 30, 120);
-    expect(whitePixels2).toBe(30 * 30);
+    // Second line: starts at y = margin + lineHeight = 38
+    const whitePixels2 = countWhitePixels(imageData, 0, 38, 30, 66);
+    expect(whitePixels2).toBe(30 * (66 - 38));
 
     takeSnapshot(uri);
   });
