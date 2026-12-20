@@ -211,6 +211,9 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
 
   ctx.restore();
 
+  // Extensions may rely on the text styles
+  setTextStyles(ctx, conf);
+
   return canvas;
 };
 
