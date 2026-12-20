@@ -115,7 +115,8 @@ The available options are as follows.
 | maxWidth      | number                                    | 400           | Sets the width of the generated image in pixels.                                                                                                                                                                                         |
 | textAlign     | string                                    | left          | The text alignment for the generated text. See [CanvasRenderingContext2D.textAlign](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/textAlign) for valid values.                                               |
 | textColor     | string                                    | #000000       | Sets the text color. See [CanvasRenderingContext2D.fillStyle](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/fillStyle) for valid values, or use a color value validator (see note above).                    |
-| verticalAlign | string                                    | top           | Use to set center height with `customHeight` (possible values: `top`, `center`).                                                                                                                                                         |
+| verticalAlign | string                                    | top           | Use to set vertical alignment with `customHeight` (possible values: `top`, `center`, `bottom`).                                                                                                                                          |
+| wordBreak     | string                                    | normal        | How to handle words wider than the image on their own (e.g. long URLs). `normal` lets them overflow and get clipped, `break-word` breaks them onto multiple lines.                                                                       |
 
 Example:
 

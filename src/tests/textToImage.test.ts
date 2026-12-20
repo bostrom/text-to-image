@@ -9,7 +9,7 @@ import {
 import longInput from './helpers/longInput';
 import { generate, generateSync } from '..';
 import takeSnapshot from './helpers/takeSnapshot';
-import { Canvas } from 'canvas';
+import { Canvas, createCanvas } from 'canvas';
 import { ComputedOptions } from '../@types';
 
 describe('the text-to-image generator', () => {
@@ -504,5 +504,95 @@ describe('the text-to-image generator', () => {
         },
       ],
     });
+  });
+  it('should only register a custom font once', async () => {
+    // Same module instance that textToImage uses
+    const canvasModule = jest.requireActual<typeof import('canvas')>('canvas');
+    const registerSpy = jest.spyOn(canvasModule, 'registerFont');
+    const options = {
+      fontPath: path.resolve(__dirname, 'helpers', 'heydings_controls.ttf'),
+      fontFamily: 'Heydings Controls Once',
+    };
+
+    await generate('S', options);
+    await generate('S', options);
+    generateSync('S', options);
+
+    expect(registerSpy).toHaveBeenCalledTimes(1);
+    registerSpy.mockRestore();
+  });
+
+  it('should let long words overflow by default', async () => {
+    const uri = await generate('x'.repeat(200));
+
+    // 1 line: lineHeight + 2 * margin
+    expect(sizeOf(uriToBuf(uri)).height).toBe(48);
+  });
+
+  it('should break long words with wordBreak: break-word', async () => {
+    const uri = await generate(
+      `See https://example.com/${'x'.repeat(200)} for details`,
+      { wordBreak: 'break-word' },
+    );
+
+    const imageData = await readImageData(uriToBuf(uri));
+    // The 200 x:s alone need several lines, instead of overflowing on one
+    expect(imageData.height).toBeGreaterThan(48 + 28 * 4);
+
+    // The text is broken before it reaches the right margin
+    const rightMarginWhitePixels = countWhitePixels(
+      imageData,
+      imageData.width - 10,
+      0,
+      imageData.width,
+      imageData.height,
+    );
+    expect(rightMarginWhitePixels).toBe(10 * imageData.height);
+
+    takeSnapshot(uri);
+  });
+
+  it('should support vertical align bottom', async () => {
+    const uri = await generate('Lorem ipsum dolor sit amet.', {
+      verticalAlign: 'bottom',
+      customHeight: 100,
+    });
+
+    const imageData = await readImageData(uriToBuf(uri));
+    const { width, height } = imageData;
+
+    // The top rows should be white, down to the text
+    expect(countWhitePixels(imageData, 0, 0, width, 65)).toBe(width * 65);
+    // The text sits just above the bottom margin
+    expect(countWhitePixels(imageData, 0, 65, width, height - 10)).toBeLessThan(
+      width * (height - 10 - 65),
+    );
+    // The bottom margin should be white
+    expect(countWhitePixels(imageData, 0, height - 10, width, height)).toBe(
+      width * 10,
+    );
+
+    takeSnapshot(uri);
+  });
+
+  it('should paint gradient backgrounds across the whole image', async () => {
+    const gradient = createCanvas(1, 1)
+      .getContext('2d')
+      .createLinearGradient(0, 0, 400, 0);
+    gradient.addColorStop(0, '#ff0000');
+    gradient.addColorStop(1, '#0000ff');
+
+    const uri = await generate('', { bgColor: gradient });
+
+    const {
+      width,
+      frames: [{ data }],
+    } = await readImageData(uriToBuf(uri));
+    const pixelAt = (x: number, y: number) =>
+      data.slice((y * width + x) * 4, (y * width + x) * 4 + 4);
+
+    // A pixel in the top margin should have the same color as the pixel
+    // straight below it in the text area
+    expect(pixelAt(200, 20)).toEqual(pixelAt(200, 5));
   });
 });
