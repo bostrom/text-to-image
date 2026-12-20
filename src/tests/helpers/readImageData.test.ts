@@ -3,9 +3,7 @@ import { readImageData, uriToBuf } from './readImageData';
 
 describe('readImageData', () => {
   it('should reject if the data is not an image', async () => {
-    await expect(readImageData('asdf' as unknown as Buffer)).rejects.toEqual(
-      'SOI not found',
-    );
+    await expect(readImageData(Buffer.from('asdf'))).rejects.toThrow();
   });
   it('should resolve with image data', async () => {
     const imguri = await generate('asdf');

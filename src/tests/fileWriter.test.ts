@@ -1,27 +1,32 @@
-import { glob } from 'glob';
 import fs from 'fs';
 import path from 'path';
 import { generate, generateSync } from '..';
 import fileWriter from '../extensions/fileWriter';
 
+const listPngs = () =>
+  fs
+    .readdirSync(process.cwd())
+    .filter((file) => file.endsWith('.png'))
+    .map((file) => path.join(process.cwd(), file));
+
 describe('fileWriter extension', () => {
   afterEach(async () => {
     // Remove all pngs created by the fileWriter
-    const pngs = glob.sync(path.join(process.cwd(), '*.png'));
+    const pngs = listPngs();
     await Promise.all(pngs.map((item) => fs.promises.unlink(item)));
   });
 
   it('should not create a file if fileWriter is not used', async () => {
     await generate('Hello world');
 
-    const files = glob.sync(path.join(process.cwd(), '*.png'));
+    const files = listPngs();
     expect(files.length).toEqual(0);
   });
 
   it('should create a png file', async () => {
     await generate('Hello world', { extensions: [fileWriter()] });
 
-    const files = glob.sync(path.join(process.cwd(), '*.png'));
+    const files = listPngs();
     expect(files.length).toEqual(1);
   });
 
@@ -34,8 +39,9 @@ describe('fileWriter extension', () => {
       ],
     });
 
-    const images = glob.sync(path.join(process.cwd(), '1_sync_debug.png'));
-    expect(images.length).toBe(1);
+    expect(fs.existsSync(path.join(process.cwd(), '1_sync_debug.png'))).toBe(
+      true,
+    );
   });
 
   it('should support custom filepaths in sync mode', async () => {
@@ -49,8 +55,7 @@ describe('fileWriter extension', () => {
       ],
     });
 
-    const images = glob.sync(filePath);
-    expect(images.length).toBe(1);
+    expect(fs.existsSync(filePath)).toBe(true);
 
     await fs.promises.rm(baseDir, {
       recursive: true,
@@ -69,8 +74,7 @@ describe('fileWriter extension', () => {
       ],
     });
 
-    const images = glob.sync(filePath);
-    expect(images.length).toBe(1);
+    expect(fs.existsSync(filePath)).toBe(true);
 
     await fs.promises.rm(baseDir, {
       recursive: true,
@@ -80,7 +84,7 @@ describe('fileWriter extension', () => {
   it('should support default filename in sync mode', () => {
     generateSync('Hello world', { extensions: [fileWriter()] });
 
-    const images = glob.sync(path.join(process.cwd(), '*.png'));
+    const images = listPngs();
     expect(images.length).toBe(1);
   });
 });

@@ -11,7 +11,9 @@
     "noImplicitAny": true,
 
     // Interop Constraints
-    "isolatedModules": true
+    "isolatedModules": true,
+
+    "types": ["node", "jest"]
   },
   "include": ["src/**/*"]
 }

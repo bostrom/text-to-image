@@ -1,4 +1,4 @@
-import { ReadimageData } from 'readimage';
+import { DecodedImage } from './readImageData';
 
 function paddedHex(intVal: number) {
   let s = intVal.toString(16);
@@ -9,7 +9,7 @@ function paddedHex(intVal: number) {
   return s;
 }
 
-export default function extractColors(image: ReadimageData) {
+export default function extractColors(image: DecodedImage) {
   const pixels = image.frames[0].data;
   const colorMap: Record<string, number> = {};
   for (let i = 0; i < pixels.length; i += 4) {
