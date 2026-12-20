@@ -29,6 +29,8 @@ const defaults = {
   extensions: [],
 };
 
+// node-canvas keeps every registered font, so register each font only once
+// instead of on every call
 const registeredFonts = new Set<string>();
 
 const registerFontOnce = (fontPath: string, family: string) => {
@@ -39,6 +41,8 @@ const registerFontOnce = (fontPath: string, family: string) => {
   }
 };
 
+// Graphemes are what the reader sees as one character. Breaking words on them
+// instead of on code points never splits an emoji or an accented letter.
 const graphemeSegmenter = new Intl.Segmenter(undefined, {
   granularity: 'grapheme',
 });
@@ -58,6 +62,8 @@ const breakLongLine = (
   );
 
   while (graphemes.length > 1 && measure(ctx, graphemes.join('')) > maxWidth) {
+    // Binary search for the longest part that fits. Always take at least one
+    // grapheme, even if it doesn't fit on its own, to make progress.
     let low = 1;
     let high = graphemes.length - 1;
     while (low < high) {
@@ -179,6 +185,7 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
   } else if (conf.customHeight && conf.verticalAlign === 'bottom') {
     textY = conf.customHeight - margin - textHeight + trailingSpace;
   }
+  // Whole pixels keep the text sharp
   textY = Math.trunc(textY);
 
   let textX = margin;
@@ -189,6 +196,8 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
     textX += textWidth;
   }
 
+  // Keep overflowing text (like long words with wordBreak 'normal') inside
+  // the margins
   ctx.save();
   ctx.beginPath();
   ctx.rect(margin, textY, textWidth, textHeight);
