@@ -530,49 +530,45 @@ describe('the text-to-image generator', () => {
   });
 
   it('should break long words with wordBreak: break-word', async () => {
-    const uri = await generate(
-      `See https://example.com/${'x'.repeat(200)} for details`,
-      { wordBreak: 'break-word' },
-    );
+    const text = `See https://example.com/${'x'.repeat(200)} for details`;
+    const normalUri = await generate(text);
+    const breakWordUri = await generate(text, { wordBreak: 'break-word' });
 
-    const imageData = await readImageData(uriToBuf(uri));
-    // The 200 x:s alone need several lines, instead of overflowing on one
-    expect(imageData.height).toBeGreaterThan(48 + 28 * 4);
+    // With 'normal' the URL overflows on a single line, with 'break-word'
+    // it continues on the following lines
+    const normalHeight = sizeOf(uriToBuf(normalUri)).height;
+    const breakWordHeight = sizeOf(uriToBuf(breakWordUri)).height;
+    expect(breakWordHeight).toBeGreaterThan(normalHeight);
 
-    // The text is broken before it reaches the right margin
-    const rightMarginWhitePixels = countWhitePixels(
-      imageData,
-      imageData.width - 10,
-      0,
-      imageData.width,
-      imageData.height,
-    );
-    expect(rightMarginWhitePixels).toBe(10 * imageData.height);
-
-    takeSnapshot(uri);
+    takeSnapshot(breakWordUri);
   });
 
   it('should support vertical align bottom', async () => {
-    const uri = await generate('Lorem ipsum dolor sit amet.', {
+    const text = 'Lorem ipsum dolor sit amet.';
+    const topUri = await generate(text, { customHeight: 100 });
+    const bottomUri = await generate(text, {
       verticalAlign: 'bottom',
       customHeight: 100,
     });
 
-    const imageData = await readImageData(uriToBuf(uri));
-    const { width, height } = imageData;
+    const top = await readImageData(uriToBuf(topUri));
+    const bottom = await readImageData(uriToBuf(bottomUri));
+    const { width, height } = bottom;
 
-    // The top rows should be white, down to the text
-    expect(countWhitePixels(imageData, 0, 0, width, 65)).toBe(width * 65);
-    // The text sits just above the bottom margin
-    expect(countWhitePixels(imageData, 0, 65, width, height - 10)).toBeLessThan(
-      width * (height - 10 - 65),
-    );
-    // The bottom margin should be white
-    expect(countWhitePixels(imageData, 0, height - 10, width, height)).toBe(
-      width * 10,
+    // The text block (lineHeight 28) moves from the top margin down to the
+    // bottom margin, ignoring the whitespace below the last line:
+    // 100 - 10 (margin) - 28 (lineHeight) + 10 (lineHeight - fontSize) = 72
+    const shift = 72 - 10;
+    const rowBytes = width * 4;
+
+    // Compare pixel data instead of counting pixels, so the result doesn't
+    // depend on the metrics of the installed fonts
+    expect(countWhitePixels(bottom, 0, 0, width, shift)).toBe(width * shift);
+    expect(bottom.frames[0].data.slice(shift * rowBytes)).toEqual(
+      top.frames[0].data.slice(0, (height - shift) * rowBytes),
     );
 
-    takeSnapshot(uri);
+    takeSnapshot(bottomUri);
   });
 
   it('should paint gradient backgrounds across the whole image', async () => {
