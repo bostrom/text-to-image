@@ -10,6 +10,8 @@ import {
   GenerateOptionsAsync,
   GenerateOptionsSync,
   GenerateFunctionSync,
+  GenerateBufferFunction,
+  GenerateBufferFunctionSync,
 } from './@types';
 
 const defaults = {
@@ -26,6 +28,9 @@ const defaults = {
   textColor: '#000',
   verticalAlign: 'top',
   wordBreak: 'normal' as const,
+  format: 'png' as const,
+  quality: 0.75,
+  scale: 1,
   extensions: [],
 };
 
@@ -167,11 +172,15 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
   }
 
   const height = conf.customHeight || textHeightWithMargins;
-  const canvas = createCanvas(maxWidth, height);
+  const canvas = createCanvas(
+    Math.round(maxWidth * conf.scale),
+    Math.round(height * conf.scale),
+  );
   const ctx = canvas.getContext('2d');
+  ctx.scale(conf.scale, conf.scale);
 
   ctx.fillStyle = conf.bgColor;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, maxWidth, height);
 
   // Offset for the extra space under the last line to make bottom
   // and top whitespace equal.
@@ -214,10 +223,38 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
   return canvas;
 };
 
-export const generate: GenerateFunction<GenerateOptionsAsync> = async (
-  content,
-  config,
-) => {
+const mimeTypes = {
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+} as const;
+
+const toDataUrl = (buffer: Buffer, conf: ComputedOptions) =>
+  `data:${mimeTypes[conf.format]};base64,${buffer.toString('base64')}`;
+
+const encodeSync = (canvas: Canvas, conf: ComputedOptions) =>
+  conf.format === 'jpeg'
+    ? canvas.toBuffer('image/jpeg', { quality: conf.quality })
+    : canvas.toBuffer('image/png');
+
+// The callback versions of toBuffer encode the image off the main thread
+const encode = (canvas: Canvas, conf: ComputedOptions) =>
+  new Promise<Buffer>((resolve, reject) => {
+    const callback = (err: Error | null, buffer: Buffer) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(buffer);
+      }
+    };
+
+    if (conf.format === 'jpeg') {
+      canvas.toBuffer(callback, 'image/jpeg', { quality: conf.quality });
+    } else {
+      canvas.toBuffer(callback, 'image/png');
+    }
+  });
+
+const render = async (content: string, config?: GenerateOptionsAsync) => {
   const conf: ComputedOptions<GenerateOptionsAsync> = {
     ...defaults,
     ...config,
@@ -232,14 +269,10 @@ export const generate: GenerateFunction<GenerateOptionsAsync> = async (
     Promise.resolve(canvas),
   );
 
-  const dataUrl = finalCanvas.toDataURL();
-  return dataUrl;
+  return { canvas: finalCanvas, conf };
 };
 
-export const generateSync: GenerateFunctionSync<GenerateOptionsSync> = (
-  content,
-  config,
-) => {
+const renderSync = (content: string, config?: GenerateOptionsSync) => {
   const conf: ComputedOptions<GenerateOptionsSync> = { ...defaults, ...config };
   const canvas = createImageCanvas(content, conf);
 
@@ -250,6 +283,35 @@ export const generateSync: GenerateFunctionSync<GenerateOptionsSync> = (
     canvas,
   );
 
-  const dataUrl = finalCanvas.toDataURL();
-  return dataUrl;
+  return { canvas: finalCanvas, conf };
+};
+
+export const generateBuffer: GenerateBufferFunction<
+  GenerateOptionsAsync
+> = async (content, config) => {
+  const { canvas, conf } = await render(content, config);
+  return encode(canvas, conf);
+};
+
+export const generateBufferSync: GenerateBufferFunctionSync<
+  GenerateOptionsSync
+> = (content, config) => {
+  const { canvas, conf } = renderSync(content, config);
+  return encodeSync(canvas, conf);
+};
+
+export const generate: GenerateFunction<GenerateOptionsAsync> = async (
+  content,
+  config,
+) => {
+  const { canvas, conf } = await render(content, config);
+  return toDataUrl(await encode(canvas, conf), conf);
+};
+
+export const generateSync: GenerateFunctionSync<GenerateOptionsSync> = (
+  content,
+  config,
+) => {
+  const { canvas, conf } = renderSync(content, config);
+  return toDataUrl(encodeSync(canvas, conf), conf);
 };
