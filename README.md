@@ -22,6 +22,7 @@ The generator takes a string and an optional configuration object as arguments a
 - [Typescript](#typescript)
 - [Test](#test)
 - [Contributing](#contributing)
+- [Background](#background)
 - [License](#license)
 
 ## Try it
@@ -261,6 +262,10 @@ A coverage report will be generated in `coverage/`.
 ## Contributing
 
 Pull requests are welcome. Read the [Contributing guidelines](./CONTRIBUTING.md).
+
+## Background
+
+text-to-image started out as part of a Twitter bot, back when tweets were limited to 140 characters and there were no threads or replies to continue in. Turning the text into an image was the only way to post something longer.
 
 ## License
 
