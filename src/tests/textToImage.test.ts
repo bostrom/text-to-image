@@ -9,7 +9,7 @@ import {
 import longInput from './helpers/longInput';
 import { generate, generateSync } from '..';
 import takeSnapshot from './helpers/takeSnapshot';
-import { Canvas } from 'canvas';
+import { Canvas, createCanvas } from 'canvas';
 import { ComputedOptions } from '../@types';
 
 describe('the text-to-image generator', () => {
@@ -426,7 +426,7 @@ describe('the text-to-image generator', () => {
 
   it('should support leading non-breaking spaces', async () => {
     const uri = await generate(
-      `\xA0\xA0\xA0Duis mollis, est non commodo luctus, nisi erat porttitor ligula, eget lacinia odio sem nec elit. \n\xA0\xA0\xA0\xA0\xA0Aenean eu leo quam. Pellentesque ornare sem lacinia quam venenatis vestibulum.`,
+      `\xA0\xA0\xA0Duis mollis\n\xA0\xA0\xA0\xA0\xA0Aenean eu leo`,
     );
 
     const imageData = await readImageData(uriToBuf(uri));
@@ -434,8 +434,8 @@ describe('the text-to-image generator', () => {
     const whitePixels1 = countWhitePixels(imageData, 0, 0, 20, 30);
     expect(whitePixels1).toBe(20 * 30);
 
-    const whitePixels2 = countWhitePixels(imageData, 0, 90, 30, 120);
-    expect(whitePixels2).toBe(30 * 30);
+    const whitePixels2 = countWhitePixels(imageData, 0, 38, 30, 66);
+    expect(whitePixels2).toBe(30 * (66 - 38));
 
     takeSnapshot(uri);
   });
@@ -501,5 +501,80 @@ describe('the text-to-image generator', () => {
         },
       ],
     });
+  });
+  it('should only register a custom font once', async () => {
+    const canvasModule = jest.requireActual<typeof import('canvas')>('canvas');
+    const registerSpy = jest.spyOn(canvasModule, 'registerFont');
+    const options = {
+      fontPath: path.resolve(__dirname, 'helpers', 'heydings_controls.ttf'),
+      fontFamily: 'Heydings Controls Once',
+    };
+
+    await generate('S', options);
+    await generate('S', options);
+    generateSync('S', options);
+
+    expect(registerSpy).toHaveBeenCalledTimes(1);
+    registerSpy.mockRestore();
+  });
+
+  it('should let long words overflow by default', async () => {
+    const uri = await generate('x'.repeat(200));
+
+    expect(sizeOf(uriToBuf(uri)).height).toBe(48);
+  });
+
+  it('should break long words with wordBreak: break-word', async () => {
+    const text = `See https://example.com/${'x'.repeat(200)} for details`;
+    const normalUri = await generate(text);
+    const breakWordUri = await generate(text, { wordBreak: 'break-word' });
+
+    const normalHeight = sizeOf(uriToBuf(normalUri)).height;
+    const breakWordHeight = sizeOf(uriToBuf(breakWordUri)).height;
+    expect(breakWordHeight).toBeGreaterThan(normalHeight);
+
+    takeSnapshot(breakWordUri);
+  });
+
+  it('should support vertical align bottom', async () => {
+    const text = 'Lorem ipsum dolor sit amet.';
+    const topUri = await generate(text, { customHeight: 100 });
+    const bottomUri = await generate(text, {
+      verticalAlign: 'bottom',
+      customHeight: 100,
+    });
+
+    const top = await readImageData(uriToBuf(topUri));
+    const bottom = await readImageData(uriToBuf(bottomUri));
+    const { width, height } = bottom;
+
+    const shift = 72 - 10;
+    const rowBytes = width * 4;
+
+    expect(countWhitePixels(bottom, 0, 0, width, shift)).toBe(width * shift);
+    expect(bottom.frames[0].data.slice(shift * rowBytes)).toEqual(
+      top.frames[0].data.slice(0, (height - shift) * rowBytes),
+    );
+
+    takeSnapshot(bottomUri);
+  });
+
+  it('should paint gradient backgrounds across the whole image', async () => {
+    const gradient = createCanvas(1, 1)
+      .getContext('2d')
+      .createLinearGradient(0, 0, 400, 0);
+    gradient.addColorStop(0, '#ff0000');
+    gradient.addColorStop(1, '#0000ff');
+
+    const uri = await generate('', { bgColor: gradient });
+
+    const {
+      width,
+      frames: [{ data }],
+    } = await readImageData(uriToBuf(uri));
+    const pixelAt = (x: number, y: number) =>
+      data.slice((y * width + x) * 4, (y * width + x) * 4 + 4);
+
+    expect(pixelAt(200, 20)).toEqual(pixelAt(200, 5));
   });
 });

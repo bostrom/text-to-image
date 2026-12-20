@@ -6,7 +6,7 @@
 
 A library for generating an image data URI representing an image containing the text of your choice.
 
-Originally part of a Twitter bot for publishing tweets longer than 140 characters, the generator takes a string, an optional configuration object, and an optional callback function as arguments and produces an image data URI (`data:image/png;base64,iVBORw0KGgoAAAA...`).
+The generator takes a string and an optional configuration object as arguments and produces an image data URI (`data:image/png;base64,iVBORw0KGgoAAAA...`).
 
 ## Table of contents <!-- omit in toc -->
 
@@ -22,6 +22,7 @@ Originally part of a Twitter bot for publishing tweets longer than 140 character
 - [Typescript](#typescript)
 - [Test](#test)
 - [Contributing](#contributing)
+- [Background](#background)
 - [License](#license)
 
 ## Try it
@@ -36,13 +37,13 @@ Use [this CodeSandbox](https://codesandbox.io/p/sandbox/gtcmdy) to try out text-
 
 ## Function signature
 
-The signature for both the syncronous and asyncronous functions is
+The signature for both the synchronous and asynchronous functions is
 
 ```typescript
 (content: string, config?: GenerateOptions) => string | Promise<string>;
 ```
 
-See [below](#generateoptions) for documentation on the function arguments.
+See [below](#configuring-generateoptions) for documentation on the function arguments.
 
 ## Usage
 
@@ -95,7 +96,7 @@ const spacedText = await generate(
 
 ## Configuring (GenerateOptions)
 
-The `generate` and `generateSync` functions take an optional second parameter containing configuration options for the image generation. All configuraion parameters are optional.
+The `generate` and `generateSync` functions take an optional second parameter containing configuration options for the image generation. All configuration parameters are optional.
 
 > Note that the supplied configuration values are **not validated**. Invalid values may lead to unexpected results or the image not getting generated at all. For color value validations, consider using a library like [validate-color](https://github.com/dreamyguy/validate-color) before passing the value to this library.
 
@@ -115,7 +116,8 @@ The available options are as follows.
 | maxWidth      | number                                    | 400           | Sets the width of the generated image in pixels.                                                                                                                                                                                         |
 | textAlign     | string                                    | left          | The text alignment for the generated text. See [CanvasRenderingContext2D.textAlign](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/textAlign) for valid values.                                               |
 | textColor     | string                                    | #000000       | Sets the text color. See [CanvasRenderingContext2D.fillStyle](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/fillStyle) for valid values, or use a color value validator (see note above).                    |
-| verticalAlign | string                                    | top           | Use to set center height with `customHeight` (possible values: `top`, `center`).                                                                                                                                                         |
+| verticalAlign | string                                    | top           | Use to set vertical alignment with `customHeight` (possible values: `top`, `center`, `bottom`).                                                                                                                                          |
+| wordBreak     | string                                    | normal        | How to handle words wider than the image on their own (e.g. long URLs). `normal` lets them overflow and get clipped, `break-word` breaks them onto multiple lines.                                                                       |
 
 Example:
 
@@ -143,7 +145,7 @@ Extensions are a form of middleware that can be used to produce side-effects or 
 
 Each extension will receive the canvas returned by the previous extension. The canvas returned by the last extension will be used when producing the final data URL.
 
-> Note that all extensions for `generateSync` must be synchronous, too. If your extension contains asyncronous code, use the async `generate` function instead.
+> Note that all extensions for `generateSync` must be synchronous, too. If your extension contains asynchronous code, use the async `generate` function instead.
 
 The following example extension draws a border around the image 5px from the edge using the configured text color.
 
@@ -249,7 +251,7 @@ See discussion in https://github.com/microsoft/TypeScript/issues/33079 for more 
 
 ## Test
 
-The library is tested using Jest. Run the test suit by executing
+The library is tested using Jest. Run the test suite by executing
 
 ```
 npm test
@@ -260,6 +262,10 @@ A coverage report will be generated in `coverage/`.
 ## Contributing
 
 Pull requests are welcome. Read the [Contributing guidelines](./CONTRIBUTING.md).
+
+## Background
+
+text-to-image started out as part of a Twitter bot, back when tweets were limited to 140 characters and there were no threads or replies to continue in. Turning the text into an image was the only way to post something longer.
 
 ## License
 

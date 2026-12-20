@@ -24,9 +24,14 @@ export interface GenerateOptions {
   maxWidth?: number;
   textAlign?: CanvasTextAlign;
   textColor?: string;
-  verticalAlign?: string;
+  verticalAlign?: VerticalAlign | (string & {});
+  wordBreak?: WordBreak;
   extensions?: Extension[];
 }
+
+export type WordBreak = 'normal' | 'break-word';
+
+export type VerticalAlign = 'top' | 'center' | 'bottom';
 
 export interface GenerateOptionsAsync extends GenerateOptions {
   extensions?: Extension[];
