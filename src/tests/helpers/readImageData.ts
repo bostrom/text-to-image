@@ -36,9 +36,3 @@ export const countWhitePixels = (
       ? acc + cur / 255
       : acc;
   }, 0) / 3;
-
-module.exports = {
-  uriToBuf,
-  readImageData,
-  countWhitePixels,
-};

@@ -34,7 +34,7 @@ module.exports = tseslint.config(
   },
   {
     // enable jest rules on test files
-    files: ['test/**'],
+    files: ['src/tests/**'],
     extends: [jestPlugin.configs['flat/recommended']],
   },
 );
