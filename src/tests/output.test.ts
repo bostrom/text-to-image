@@ -1,3 +1,4 @@
+import path from 'path';
 import sizeOf from 'image-size';
 import { createCanvas } from 'canvas';
 import { generate, generateBuffer, generateBufferSync, generateSync } from '..';
@@ -53,28 +54,38 @@ describe('image output', () => {
   });
 
   it('should keep the layout when scaling', async () => {
-    const options = { maxWidth: 200, customHeight: 100, margin: 0 };
-    const normal = await readImageData(await generateBuffer(text, options));
+    const options = {
+      fontPath: path.resolve(__dirname, 'helpers', 'heydings_controls.ttf'),
+      fontFamily: 'Heydings Controls',
+    };
+    const normal = await readImageData(await generateBuffer('S', options));
     const scaled = await readImageData(
-      await generateBuffer(text, { ...options, scale: 2 }),
+      await generateBuffer('S', { ...options, scale: 2 }),
     );
-    const isWhiteRow = (
-      { width, frames: [{ data }] }: typeof normal,
-      row: number,
-    ) =>
-      data
-        .slice(row * width * 4, (row + 1) * width * 4)
-        .every((value) => value === 255);
 
-    const firstTextRow = (image: typeof normal) =>
-      Array.from({ length: image.height }, (_, row) => row).find(
-        (row) => !isWhiteRow(image, row),
-      );
+    const boundingBox = ({ width, frames: [{ data }] }: typeof normal) => {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] < 128) {
+          xs.push((i / 4) % width);
+          ys.push(Math.floor(i / 4 / width));
+        }
+      }
+      return [
+        Math.min(...xs),
+        Math.min(...ys),
+        Math.max(...xs) + 1,
+        Math.max(...ys) + 1,
+      ];
+    };
 
-    const normalRow = firstTextRow(normal) ?? 0;
-    const scaledRow = firstTextRow(scaled) ?? 0;
-    expect(normalRow).toBeGreaterThan(0);
-    expect(Math.abs(scaledRow - normalRow * 2)).toBeLessThanOrEqual(1);
+    const normalBox = boundingBox(normal);
+    const scaledBox = boundingBox(scaled);
+    expect(normalBox[2]).toBeGreaterThan(normalBox[0]);
+    scaledBox.forEach((value, i) => {
+      expect(Math.abs(value - normalBox[i] * 2)).toBeLessThanOrEqual(1);
+    });
   });
 
   it('should scale the bubble tail', async () => {
