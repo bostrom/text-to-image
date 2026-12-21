@@ -45,7 +45,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^9.29.0",
-    "@tsconfig/node20": "^20.1.6",
+    "@tsconfig/node22": "^22.0.8",
     "@types/jest": "^30.0.0",
     "eslint": "^9.29.0",
     "eslint-config-prettier": "^10.1.5",
@@ -70,5 +70,8 @@
     "*.{json,graphql,md,css,scss,less}": [
       "prettier --write"
     ]
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
