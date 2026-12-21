@@ -9,6 +9,7 @@ export const defaults = {
   margin: 10,
   maxWidth: 400,
   textAlign: 'left' as const,
+  direction: 'ltr' as const,
   textColor: '#000',
   verticalAlign: 'top',
   wordBreak: 'normal' as const,

@@ -39,6 +39,7 @@ export interface GenerateOptions {
   margin?: number;
   maxWidth?: number;
   textAlign?: SKRSContext2D['textAlign'];
+  direction?: TextDirection;
   textColor?: string;
   verticalAlign?: VerticalAlign | (string & {});
   wordBreak?: WordBreak;
@@ -48,6 +49,8 @@ export interface GenerateOptions {
   onWarning?: (message: string) => void;
   extensions?: Extension[];
 }
+
+export type TextDirection = 'ltr' | 'rtl';
 
 export type ImageFormat = 'png' | 'jpeg' | 'webp' | 'avif';
 

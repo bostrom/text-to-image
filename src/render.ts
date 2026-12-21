@@ -21,6 +21,20 @@ const setTextStyles = (
   ctx.font = `${conf.fontWeight.toString()} ${fontSize.toString()}px ${conf.fontFamily}`;
   ctx.textAlign = conf.textAlign;
   ctx.textBaseline = 'top';
+  ctx.direction = conf.direction;
+};
+
+// 'start' and 'end' are the left or right edge depending on the direction
+const physicalAlign = (conf: ComputedOptions) => {
+  const align = conf.textAlign.toLowerCase();
+  const rtl = conf.direction === 'rtl';
+  if (align === 'start') {
+    return rtl ? 'right' : 'left';
+  }
+  if (align === 'end') {
+    return rtl ? 'left' : 'right';
+  }
+  return align;
 };
 
 const createImageCanvas = (content: string, conf: ComputedOptions) => {
@@ -87,10 +101,10 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
   textY = Math.trunc(textY);
 
   let textX = margin;
-  const textAlign = conf.textAlign.toLowerCase();
-  if (textAlign === 'center') {
+  const align = physicalAlign(conf);
+  if (align === 'center') {
     textX += textWidth / 2;
-  } else if (textAlign === 'right' || textAlign === 'end') {
+  } else if (align === 'right') {
     textX += textWidth;
   }
 
@@ -110,17 +124,19 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
       return;
     }
 
-    // Draw the parts between tabs from the left edge of the line
+    // Draw the parts between tabs from where the line starts: its left edge,
+    // or its right edge for right-to-left text
     const { segments, width } = tabSegments(ctx, line);
     let left = textX;
-    if (textAlign === 'center') {
+    if (align === 'center') {
       left -= width / 2;
-    } else if (textAlign === 'right' || textAlign === 'end') {
+    } else if (align === 'right') {
       left -= width;
     }
-    ctx.textAlign = 'left';
+    const rtl = conf.direction === 'rtl';
+    ctx.textAlign = rtl ? 'right' : 'left';
     segments.forEach(({ text, x }) => {
-      ctx.fillText(text, left + x, y);
+      ctx.fillText(text, rtl ? left + width - x : left + x, y);
     });
     ctx.textAlign = conf.textAlign;
   });
