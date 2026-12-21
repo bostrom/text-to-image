@@ -3,6 +3,9 @@ import { SKRSContext2D } from '@napi-rs/canvas';
 import { generate, generateBufferSync, generateSync, ImageFormat } from '..';
 import { wrapText } from '../wrapText';
 
+const longText =
+  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut dolor eros, lobortis ac orci a, molestie sagittis libero.';
+
 describe('robustness', () => {
   it('should fail when the font file cannot be loaded', async () => {
     const options = {
@@ -17,6 +20,20 @@ describe('robustness', () => {
     expect(() => generateSync('Hello', options)).toThrow(
       /Could not load the font file/,
     );
+  });
+
+  it('should use the defaults for options set to undefined', async () => {
+    await expect(
+      generate(longText, { customHeight: 20, onWarning: undefined }),
+    ).resolves.toMatch(/^data:image\/png;base64,/);
+
+    expect(
+      generateSync('Hello', {
+        fontSize: undefined,
+        maxWidth: undefined,
+        format: undefined,
+      }),
+    ).toBe(generateSync('Hello'));
   });
 
   it('should fall back to png for unknown formats', async () => {
