@@ -1,6 +1,12 @@
 import { Canvas, SKRSContext2D } from '@napi-rs/canvas';
 
-export type * from '@napi-rs/canvas';
+export type {
+  Canvas,
+  SKRSContext2D,
+  Image,
+  ImageData,
+  Path2D,
+} from '@napi-rs/canvas';
 
 export type GenerateFunction<T extends GenerateOptions> = (
   content: string,

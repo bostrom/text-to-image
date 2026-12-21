@@ -17,7 +17,9 @@ module.exports = tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: {
+          allowDefaultProject: ['tsdown.config.mts'],
+        },
         tsconfigRootDir: __dirname,
       },
     },
@@ -31,6 +33,13 @@ module.exports = tseslint.config(
     // disable type-aware linting on JS files
     files: ['**/*.js', '**/*.cjs', '**/*.mjs'],
     extends: [eslint.configs.recommended],
+  },
+  {
+    // tsc already reports unresolved imports in TypeScript files
+    files: ['**/*.ts', '**/*.mts'],
+    rules: {
+      'import/no-unresolved': 'off',
+    },
   },
   {
     // enable jest rules on test files
