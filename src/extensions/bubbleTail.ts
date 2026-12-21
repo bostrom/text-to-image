@@ -1,4 +1,4 @@
-import { createCanvas, Canvas } from 'canvas';
+import { createCanvas, Canvas } from '@napi-rs/canvas';
 import { ComputedOptions } from '../@types';
 
 export interface BubbleTailOptions {

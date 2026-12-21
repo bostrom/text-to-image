@@ -1,6 +1,6 @@
-import { Canvas, CanvasGradient, CanvasPattern, CanvasTextAlign } from 'canvas';
+import { Canvas, SKRSContext2D } from '@napi-rs/canvas';
 
-export type * from 'canvas';
+export type * from '@napi-rs/canvas';
 
 export type GenerateFunction<T extends GenerateOptions> = (
   content: string,
@@ -23,7 +23,7 @@ export type GenerateBufferFunctionSync<T extends GenerateOptionsSync> = (
 ) => Buffer;
 
 export interface GenerateOptions {
-  bgColor?: string | CanvasGradient | CanvasPattern;
+  bgColor?: SKRSContext2D['fillStyle'];
   customHeight?: number;
   fontFamily?: string;
   fontPath?: string;
@@ -32,7 +32,7 @@ export interface GenerateOptions {
   lineHeight?: number;
   margin?: number;
   maxWidth?: number;
-  textAlign?: CanvasTextAlign;
+  textAlign?: SKRSContext2D['textAlign'];
   textColor?: string;
   verticalAlign?: VerticalAlign | (string & {});
   wordBreak?: WordBreak;
@@ -42,7 +42,7 @@ export interface GenerateOptions {
   extensions?: Extension[];
 }
 
-export type ImageFormat = 'png' | 'jpeg';
+export type ImageFormat = 'png' | 'jpeg' | 'webp' | 'avif';
 
 export type WordBreak = 'normal' | 'break-word';
 

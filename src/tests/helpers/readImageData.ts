@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from 'canvas';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 
 export interface DecodedImage {
   width: number;
@@ -42,3 +42,21 @@ export const countWhitePixels = (
       ? acc + cur / 255
       : acc;
   }, 0) / 3;
+
+// The box [x0, y0, x1, y1] around the dark pixels, with exclusive ends
+export const boundingBox = ({ width, frames: [{ data }] }: DecodedImage) => {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] < 128) {
+      xs.push((i / 4) % width);
+      ys.push(Math.floor(i / 4 / width));
+    }
+  }
+  return [
+    Math.min(...xs),
+    Math.min(...ys),
+    Math.max(...xs) + 1,
+    Math.max(...ys) + 1,
+  ];
+};

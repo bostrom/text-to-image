@@ -1,13 +1,18 @@
 import path from 'path';
 import sizeOf from 'image-size';
-import { createCanvas } from 'canvas';
+import { createCanvas } from '@napi-rs/canvas';
 import { generate, generateBuffer, generateBufferSync, generateSync } from '..';
 import bubbleTail from '../extensions/bubbleTail';
-import { readImageData, uriToBuf } from './helpers/readImageData';
+import { boundingBox, readImageData, uriToBuf } from './helpers/readImageData';
 
 const text = 'Lorem ipsum dolor sit amet.';
 const isJpeg = (buffer: Buffer) =>
   buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
+const isWebp = (buffer: Buffer) =>
+  buffer.subarray(0, 4).toString() === 'RIFF' &&
+  buffer.subarray(8, 12).toString() === 'WEBP';
+const isAvif = (buffer: Buffer) =>
+  buffer.subarray(4, 12).toString() === 'ftypavif';
 
 describe('image output', () => {
   it('should return the same png from generateBuffer as generate', async () => {
@@ -33,6 +38,19 @@ describe('image output', () => {
     expect(isJpeg(uriToBuf(uri))).toBe(true);
     expect(isJpeg(await generateBuffer(text, { format: 'jpeg' }))).toBe(true);
     expect(isJpeg(generateBufferSync(text, { format: 'jpeg' }))).toBe(true);
+  });
+
+  it('should support the webp and avif formats', async () => {
+    expect(await generate(text, { format: 'webp' })).toMatch(
+      /^data:image\/webp;base64,/,
+    );
+    expect(generateSync(text, { format: 'avif' })).toMatch(
+      /^data:image\/avif;base64,/,
+    );
+    expect(isWebp(await generateBuffer(text, { format: 'webp' }))).toBe(true);
+    expect(isWebp(generateBufferSync(text, { format: 'webp' }))).toBe(true);
+    expect(isAvif(await generateBuffer(text, { format: 'avif' }))).toBe(true);
+    expect(isAvif(generateBufferSync(text, { format: 'avif' }))).toBe(true);
   });
 
   it('should use the jpeg quality', async () => {
@@ -62,23 +80,6 @@ describe('image output', () => {
     const scaled = await readImageData(
       await generateBuffer('S', { ...options, scale: 2 }),
     );
-
-    const boundingBox = ({ width, frames: [{ data }] }: typeof normal) => {
-      const xs: number[] = [];
-      const ys: number[] = [];
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i] < 128) {
-          xs.push((i / 4) % width);
-          ys.push(Math.floor(i / 4 / width));
-        }
-      }
-      return [
-        Math.min(...xs),
-        Math.min(...ys),
-        Math.max(...xs) + 1,
-        Math.max(...ys) + 1,
-      ];
-    };
 
     const normalBox = boundingBox(normal);
     const scaledBox = boundingBox(scaled);

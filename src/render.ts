@@ -1,4 +1,8 @@
-import { createCanvas, Canvas, CanvasRenderingContext2D } from 'canvas';
+import {
+  createCanvas,
+  Canvas,
+  SKRSContext2D as CanvasRenderingContext2D,
+} from '@napi-rs/canvas';
 import {
   ComputedOptions,
   GenerateOptionsAsync,
@@ -6,7 +10,7 @@ import {
 } from './@types';
 import { defaults } from './defaults';
 import { registerFontOnce } from './fonts';
-import { wrapText } from './wrapText';
+import { tabSegments, wrapText } from './wrapText';
 
 const setTextStyles = (
   ctx: CanvasRenderingContext2D,
@@ -99,7 +103,25 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
   ctx.fillStyle = conf.textColor;
   setTextStyles(ctx, conf);
   lines.forEach((line, i) => {
-    ctx.fillText(line, textX, textY + i * lineHeight);
+    const y = textY + i * lineHeight;
+    if (!line.includes('\t')) {
+      ctx.fillText(line, textX, y);
+      return;
+    }
+
+    // Draw the parts between tabs from the left edge of the line
+    const { segments, width } = tabSegments(ctx, line);
+    let left = textX;
+    if (textAlign === 'center') {
+      left -= width / 2;
+    } else if (textAlign === 'right' || textAlign === 'end') {
+      left -= width;
+    }
+    ctx.textAlign = 'left';
+    segments.forEach(({ text, x }) => {
+      ctx.fillText(text, left + x, y);
+    });
+    ctx.textAlign = conf.textAlign;
   });
 
   ctx.restore();
