@@ -6,8 +6,8 @@ export interface BubbleTailOptions {
   height: number;
 }
 
-export default (options: BubbleTailOptions) =>
-  (canvas: Canvas, conf: ComputedOptions) => {
+export const bubbleTail =
+  (options: BubbleTailOptions) => (canvas: Canvas, conf: ComputedOptions) => {
     if (options.width <= 0 || options.height <= 0) {
       return canvas;
     }

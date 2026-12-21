@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { generate, generateSync } from '..';
-import fileWriter from '../extensions/fileWriter';
+import { generate, generateSync, fileWriter } from '..';
 
 const listPngs = () =>
   fs

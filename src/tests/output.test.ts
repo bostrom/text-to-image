@@ -2,7 +2,7 @@ import path from 'path';
 import sizeOf from 'image-size';
 import { createCanvas } from '@napi-rs/canvas';
 import { generate, generateBuffer, generateBufferSync, generateSync } from '..';
-import bubbleTail from '../extensions/bubbleTail';
+import { bubbleTail } from '../extensions/bubbleTail';
 import { boundingBox, readImageData, uriToBuf } from './helpers/readImageData';
 
 const text = 'Lorem ipsum dolor sit amet.';
