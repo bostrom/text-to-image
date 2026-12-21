@@ -64,6 +64,13 @@
     "semantic-release": "semantic-release"
   },
   "release": {
+    "branches": [
+      "main",
+      {
+        "name": "beta",
+        "prerelease": true
+      }
+    ],
     "pkgRoot": "dist"
   },
   "dependencies": {
