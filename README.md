@@ -38,6 +38,8 @@ text-to-image requires Node.js 22 or later. It generates the images with [@napi-
 
 The package works with both `import` and `require`.
 
+text-to-image runs in Node.js only, not in the browser. To create images in a web app, call it from your backend, such as an API route or a serverless function, or use the browser's own [Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) directly.
+
 ## Function signature
 
 The signature for both the synchronous and asynchronous functions is
