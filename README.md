@@ -4,6 +4,8 @@
 [![Npm Version](https://img.shields.io/npm/v/text-to-image.svg)](https://www.npmjs.com/package/text-to-image)
 [![License](https://img.shields.io/badge/license-ISC-blue.svg)](https://opensource.org/licenses/ISC)
 
+> **Try the 9.0 beta:** `npm i text-to-image@beta`. It no longer needs native build tools or system libraries, works with both `import` and `require`, and adds WebP and AVIF output. See [what changes](https://github.com/bostrom/text-to-image/blob/beta/README.md#upgrading-to-90) and [share your feedback](https://github.com/bostrom/text-to-image/discussions/359).
+
 A library for generating an image data URI representing an image containing the text of your choice.
 
 The generator takes a string and an optional configuration object as arguments and produces an image data URI (`data:image/png;base64,iVBORw0KGgoAAAA...`).
@@ -39,12 +41,14 @@ Use [this CodeSandbox](https://codesandbox.io/p/sandbox/gtcmdy) to try out text-
 
 The signature for both the synchronous and asynchronous functions is
 
+<!-- prettier-ignore -->
 ```typescript
 (content: string, config?: GenerateOptions) => string | Promise<string>;
 ```
 
 To get the encoded image as a `Buffer` instead of a data URI, use `generateBuffer` and `generateBufferSync`:
 
+<!-- prettier-ignore -->
 ```typescript
 (content: string, config?: GenerateOptions) => Buffer | Promise<Buffer>;
 ```
@@ -151,6 +155,7 @@ const dataUri = await generate('Lorem ipsum dolor sit amet', {
 
 Extensions are a form of middleware that can be used to produce side-effects or manipulate the image beyond the core functionality _before_ the final data URL is formed and returned. An extension is a function that takes the `Canvas` instance and a `ComputedOptions` object (the original configuration object augmented with defaults for omitted values) as arguments and returns a `Canvas`.
 
+<!-- prettier-ignore -->
 ```typescript
 (canvas: Canvas, conf: ComputedOptions) => Canvas | Promise<Canvas>;
 ```
