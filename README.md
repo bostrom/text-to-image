@@ -20,6 +20,7 @@ The generator takes a string and an optional configuration object as arguments a
   - [Debugging with the `fileWriter` extension](#debugging-with-the-filewriter-extension)
   - [Creating speech bubbles with the `bubbleTail` extension](#creating-speech-bubbles-with-the-bubbletail-extension)
 - [Typescript](#typescript)
+- [Upgrading to 9.0](#upgrading-to-90)
 - [Test](#test)
 - [Contributing](#contributing)
 - [Background](#background)
@@ -33,20 +34,22 @@ Use [this CodeSandbox](https://codesandbox.io/p/sandbox/gtcmdy) to try out text-
 
     npm i text-to-image
 
-> Note that text-to-image uses [node-canvas](https://github.com/Automattic/node-canvas) to generate the images. For text-to-image to install, you might have to fulfill the [installation requirements for node-canvas](https://github.com/Automattic/node-canvas#installation). Please refer to their documentation for instructions.
+text-to-image requires Node.js 22 or later. It generates the images with [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas), which comes with prebuilt binaries, so no system libraries or build tools are needed.
+
+The package works with both `import` and `require`.
 
 ## Function signature
 
 The signature for both the synchronous and asynchronous functions is
 
 ```typescript
-(content: string, config?: GenerateOptions) => string | Promise<string>;
+(content: string, config?: GenerateOptions) => string | (Promise<string>);
 ```
 
 To get the encoded image as a `Buffer` instead of a data URI, use `generateBuffer` and `generateBufferSync`:
 
 ```typescript
-(content: string, config?: GenerateOptions) => Buffer | Promise<Buffer>;
+(content: string, config?: GenerateOptions) => Buffer | (Promise<Buffer>);
 ```
 
 See [below](#configuring-generateoptions) for documentation on the function arguments.
@@ -116,7 +119,7 @@ The available options are as follows.
 | bgColor       | string \| CanvasGradient \| CanvasPattern | #FFFFFF       | Sets the background color of the image. See [CanvasRenderingContext2D.fillStyle](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/fillStyle) for valid values, or use a color value validator (see note above). |
 | customHeight  | number                                    | 0             | Sets the height of the generated image in pixels. If falsy, will automatically calculate the height based on the amount of text.                                                                                                         |
 | extensions    | Array&lt;Extension&gt;                    | []            | An array of [Extensions](#extensions).                                                                                                                                                                                                   |
-| format        | string                                    | png           | The image format: `png` or `jpeg`. Note that JPEG doesn't support transparency.                                                                                                                                                          |
+| format        | string                                    | png           | The image format: `png`, `jpeg`, `webp` or `avif`. Note that JPEG doesn't support transparency.                                                                                                                                          |
 | fontFamily    | string                                    | Helvetica     | The font family to use for the text in the image. See [CSS font-family](https://developer.mozilla.org/en-US/docs/Web/CSS/font-family) for valid values.                                                                                  |
 | fontPath      | string                                    |               | The file system path to a font file to use, also specify `fontFamily` if you use this.                                                                                                                                                   |
 | fontSize      | number                                    | 18            | The font size to use for the text in the image. See [CSS font-size](https://developer.mozilla.org/en-US/docs/Web/CSS/font-size) for valid values.                                                                                        |
@@ -124,7 +127,8 @@ The available options are as follows.
 | lineHeight    | number                                    | 28            | The line height for the generated text.                                                                                                                                                                                                  |
 | margin        | number                                    | 10            | The margin (all sides) between the text and the border of the image.                                                                                                                                                                     |
 | maxWidth      | number                                    | 400           | Sets the width of the generated image in pixels.                                                                                                                                                                                         |
-| quality       | number                                    | 0.75          | The JPEG quality, between 0 and 1.                                                                                                                                                                                                       |
+| onWarning     | function                                  |               | Called with a message when there's a problem, such as the text not fitting `customHeight`. For example `console.warn`.                                                                                                                   |
+| quality       | number                                    | 0.75          | The quality for the `jpeg`, `webp` and `avif` formats, between 0 and 1.                                                                                                                                                                  |
 | scale         | number                                    | 1             | Scales the image, e.g. `2` for sharp text on high-DPI screens. All other sizes are given unscaled, so the layout stays the same.                                                                                                         |
 | textAlign     | string                                    | left          | The text alignment for the generated text. See [CanvasRenderingContext2D.textAlign](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/textAlign) for valid values.                                               |
 | textColor     | string                                    | #000000       | Sets the text color. See [CanvasRenderingContext2D.fillStyle](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/fillStyle) for valid values, or use a color value validator (see note above).                    |
@@ -152,7 +156,7 @@ const dataUri = await generate('Lorem ipsum dolor sit amet', {
 Extensions are a form of middleware that can be used to produce side-effects or manipulate the image beyond the core functionality _before_ the final data URL is formed and returned. An extension is a function that takes the `Canvas` instance and a `ComputedOptions` object (the original configuration object augmented with defaults for omitted values) as arguments and returns a `Canvas`.
 
 ```typescript
-(canvas: Canvas, conf: ComputedOptions) => Canvas | Promise<Canvas>;
+(canvas: Canvas, conf: ComputedOptions) => Canvas | (Promise<Canvas>);
 ```
 
 Each extension will receive the canvas returned by the previous extension. The canvas returned by the last extension will be used when producing the final data URL.
@@ -164,7 +168,8 @@ Each extension will receive the canvas returned by the previous extension. The c
 The following example extension draws a border around the image 5px from the edge using the configured text color.
 
 ```typescript
-// All types from 'node-canvas' are re-exported for convenience
+// The @napi-rs/canvas types Canvas, SKRSContext2D, Image, ImageData and Path2D
+// are re-exported for convenience
 import { Canvas, ComputedOptions, generate } from 'text-to-image';
 
 const makeBorder = (canvas: Canvas, conf: ComputedOptions) => {
@@ -204,8 +209,7 @@ const uri = await generate('Lorem ipsum dolor sit amet', {
 Without configuration the `fileWriter` extension saves the current canvas as a PNG in the current working directory (where the process was started). The name of the image will be the current date and time. This facilitates debugging the image generation as the produced image can be viewed as an image file instead of a data URL.
 
 ```typescript
-import { generate } from 'text-to-image';
-import fileWriter from 'text-to-image/extensions/fileWriter';
+import { generate, fileWriter } from 'text-to-image';
 
 const dataUri = await generate('Lorem ipsum dolor sit amet', {
   textColor: 'red',
@@ -219,8 +223,7 @@ Example:
 
 ```typescript
 import path from 'path';
-import { generate } from 'text-to-image';
-import fileWriter from 'text-to-image/extensions/fileWriter';
+import { generate, fileWriter } from 'text-to-image';
 
 const dataUri = await generate('Lorem ipsum dolor sit amet', {
   textColor: 'red',
@@ -239,8 +242,7 @@ This will create the debug file `some/custom/path/to/debug_file.png` in the curr
 The `bubbleTail` extension will draw a speech bubble "tail", a triangle at the bottom of the image. It takes the desired width and height of the tail as configuration parameters.
 
 ```typescript
-import { generate } from 'text-to-image';
-import bubbleTail from 'text-to-image/extensions/bubbleTail';
+import { generate, bubbleTail } from 'text-to-image';
 
 const dataUri = await generate('Lorem ipsum dolor sit amet', {
   textColor: 'red',
@@ -250,18 +252,26 @@ const dataUri = await generate('Lorem ipsum dolor sit amet', {
 
 ## Typescript
 
-For imports to work correctly with TypeScript, make sure you're using **typescript version 4.7 or higher** and have the following configuration in your `tsconfig.json`:
+The package includes type declarations for both the ESM and the CommonJS build. They work with the `node16`, `nodenext` and `bundler` settings of `moduleResolution`.
 
-```json
-{
-  "compilerOptions": {
-    "module": "Node16",
-    "moduleResolution": "Node16"
-  }
-}
-```
+With the legacy `node` (`node10`) setting, import everything from `text-to-image` itself, since that setting doesn't support subpaths like `text-to-image/extensions/fileWriter`.
 
-See discussion in https://github.com/microsoft/TypeScript/issues/33079 for more information.
+## Upgrading to 9.0
+
+- **Node.js 22 or later is required.**
+- **The images are rendered with [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) instead of [node-canvas](https://github.com/Automattic/node-canvas).** The layout is the same, but text renders slightly differently. The types re-exported from text-to-image, such as `Canvas`, are now those of @napi-rs/canvas, and extensions receive an @napi-rs/canvas `Canvas`.
+- **The extensions are named exports:**
+
+  ```typescript
+  // 8.x
+  import fileWriter from 'text-to-image/extensions/fileWriter';
+  // 9.0
+  import { fileWriter } from 'text-to-image';
+  ```
+
+  The `fileWriterOptions` type is renamed to `FileWriterOptions`.
+
+- **Warnings are no longer logged with `console.warn`.** Pass `onWarning: console.warn` to keep logging them.
 
 ## Test
 
