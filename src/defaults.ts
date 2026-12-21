@@ -15,5 +15,6 @@ export const defaults = {
   format: 'png' as const,
   quality: 0.75,
   scale: 1,
+  onWarning: () => undefined,
   extensions: [],
 };
