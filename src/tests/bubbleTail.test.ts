@@ -1,10 +1,9 @@
-import { generate } from '..';
+import { generate, bubbleTail } from '..';
 import {
   countWhitePixels,
   readImageData,
   uriToBuf,
 } from './helpers/readImageData';
-import bubbleTail from '../extensions/bubbleTail';
 
 describe('bubbleTail extension', () => {
   it('should not print a speech bubble tail if zero height or width given', async () => {

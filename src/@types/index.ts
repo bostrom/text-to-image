@@ -68,6 +68,6 @@ export type Extension = SyncExtension | AsyncExtension;
 export type ComputedOptions<T extends GenerateOptions = GenerateOptions> =
   Required<T>;
 
-export interface fileWriterOptions {
+export interface FileWriterOptions {
   fileName?: string;
 }
