@@ -23,8 +23,8 @@ Push to your fork and [submit a pull request][pr].
 At this point you're waiting on us. We may suggest some changes or
 improvements or alternatives. The process is smoother if you
 
-* Write tests.
-* Follow the code style used in the project.
-* Write a [good commit message][commit].
+- Write tests.
+- Follow the code style used in the project.
+- Write a [good commit message][commit].
 
 [commit]: http://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html
