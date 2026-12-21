@@ -1,4 +1,4 @@
-import { Canvas } from 'canvas';
+import { Canvas } from '@napi-rs/canvas';
 import { generate, generateSync } from '..';
 
 const contextState = (canvas: Canvas) => {
@@ -29,7 +29,7 @@ describe('the canvas passed to extensions', () => {
       extensions: [
         (canvas) => {
           expect(contextState(canvas)).toEqual({
-            font: 'normal 20px Arial',
+            font: '20px Arial',
             textAlign: 'center',
             textBaseline: 'top',
             fillStyle: '#ff0000',
@@ -50,7 +50,7 @@ describe('the canvas passed to extensions', () => {
         (canvas) => {
           expect(canvas.width).toBe(800);
           expect(contextState(canvas)).toMatchObject({
-            font: 'normal 40px Arial',
+            font: '40px Arial',
             transform: [1, 0, 0, 1, 0, 0],
           });
           return canvas;

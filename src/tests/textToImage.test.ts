@@ -5,11 +5,12 @@ import {
   uriToBuf,
   readImageData,
   countWhitePixels,
+  boundingBox,
 } from './helpers/readImageData';
 import longInput from './helpers/longInput';
 import { generate, generateSync } from '..';
 import takeSnapshot from './helpers/takeSnapshot';
-import { Canvas, createCanvas } from 'canvas';
+import { Canvas, createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import { ComputedOptions } from '../@types';
 
 describe('the text-to-image generator', () => {
@@ -392,9 +393,14 @@ describe('the text-to-image generator', () => {
     });
 
     const customFontData = await readImageData(uriToBuf(uri));
-    // Check that we only have black pixels in the rendered square
-    const whitePixels = countWhitePixels(customFontData, 5, 9, 13, 17);
-    expect(whitePixels).toBe(0);
+    const [x0, y0, x1, y1] = boundingBox(customFontData);
+
+    // Check that the dark pixels form a filled square
+    expect(x1 - x0).toBeGreaterThanOrEqual(8);
+    expect(y1 - y0).toBe(x1 - x0);
+    expect(
+      countWhitePixels(customFontData, x0 + 1, y0 + 1, x1 - 1, y1 - 1),
+    ).toBe(0);
 
     takeSnapshot(uri);
   });
@@ -422,6 +428,66 @@ describe('the text-to-image generator', () => {
     expect(whitePixels2).toBe(35 * (175 - 145));
 
     takeSnapshot(uri);
+  });
+
+  it('should align tabs to tab stops', async () => {
+    const inkColumns = async (content: string) => {
+      const [x0, , x1] = boundingBox(
+        await readImageData(uriToBuf(await generate(content))),
+      );
+      return [x0, x1];
+    };
+
+    const [plainStart, plainEnd] = await inkColumns('Hello');
+    const [tabbedStart, tabbedEnd] = await inkColumns('\tHello');
+    const [, afterTextEnd] = await inkColumns('ab\tHello');
+    const [twoTabsStart] = await inkColumns('\t\tHello');
+    const tab = tabbedStart - plainStart;
+
+    // A tab is as wide as 8 spaces
+    expect(tab).toBeGreaterThanOrEqual(30);
+    expect(tabbedEnd - plainEnd).toBe(tab);
+    expect(Math.abs(twoTabsStart - plainStart - 2 * tab)).toBeLessThanOrEqual(
+      1,
+    );
+    // A tab after text moves the text to the same tab stop
+    expect(afterTextEnd).toBe(tabbedEnd);
+  });
+
+  it('should count tab stops from the start of each wrapped line', async () => {
+    const options = { maxWidth: 140 };
+    const wrapped = await generate('aaaa bbbb\tcccc', options);
+    const explicit = await generate('aaaa\nbbbb\tcccc', options);
+
+    expect(sizeOf(uriToBuf(wrapped)).height).toBe(76);
+    expect(wrapped).toBe(explicit);
+  });
+
+  it('should align lines with tabs like other lines', async () => {
+    const left = async (content: string, textAlign: 'center' | 'right') => {
+      const [x0] = boundingBox(
+        await readImageData(uriToBuf(await generate(content, { textAlign }))),
+      );
+      return x0;
+    };
+    const [plainStart] = boundingBox(
+      await readImageData(uriToBuf(await generate('Hello'))),
+    );
+    const [tabbedStart] = boundingBox(
+      await readImageData(uriToBuf(await generate('\tHello'))),
+    );
+    const tab = tabbedStart - plainStart;
+
+    // The tab widens the line, so Hello moves by half the tab when centered
+    // and stays put when right aligned
+    expect(
+      Math.abs(
+        (await left('\tHello', 'center')) -
+          (await left('Hello', 'center')) -
+          tab / 2,
+      ),
+    ).toBeLessThanOrEqual(1);
+    expect(await left('\tHello', 'right')).toBe(await left('Hello', 'right'));
   });
 
   it('should support leading non-breaking spaces', async () => {
@@ -503,8 +569,7 @@ describe('the text-to-image generator', () => {
     });
   });
   it('should only register a custom font once', async () => {
-    const canvasModule = jest.requireActual<typeof import('canvas')>('canvas');
-    const registerSpy = jest.spyOn(canvasModule, 'registerFont');
+    const registerSpy = jest.spyOn(GlobalFonts, 'registerFromPath');
     const options = {
       fontPath: path.resolve(__dirname, 'helpers', 'heydings_controls.ttf'),
       fontFamily: 'Heydings Controls Once',
@@ -575,6 +640,9 @@ describe('the text-to-image generator', () => {
     const pixelAt = (x: number, y: number) =>
       data.slice((y * width + x) * 4, (y * width + x) * 4 + 4);
 
-    expect(pixelAt(200, 20)).toEqual(pixelAt(200, 5));
+    const marginPixel = pixelAt(200, 5);
+    pixelAt(200, 20).forEach((value, i) => {
+      expect(Math.abs(value - marginPixel[i])).toBeLessThanOrEqual(1);
+    });
   });
 });
