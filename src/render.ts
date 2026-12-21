@@ -5,6 +5,7 @@ import {
 } from '@napi-rs/canvas';
 import {
   ComputedOptions,
+  GenerateOptions,
   GenerateOptionsAsync,
   GenerateOptionsSync,
 } from './@types';
@@ -133,13 +134,19 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
   return canvas;
 };
 
+// Leave out options set to undefined, so that they get their default value
+const definedOptions = <T extends GenerateOptions>(config?: T) =>
+  Object.fromEntries(
+    Object.entries(config ?? {}).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
+
 export const render = async (
   content: string,
   config?: GenerateOptionsAsync,
 ) => {
   const conf: ComputedOptions<GenerateOptionsAsync> = {
     ...defaults,
-    ...config,
+    ...definedOptions(config),
   };
   const canvas = createImageCanvas(content, conf);
 
@@ -155,7 +162,10 @@ export const render = async (
 };
 
 export const renderSync = (content: string, config?: GenerateOptionsSync) => {
-  const conf: ComputedOptions<GenerateOptionsSync> = { ...defaults, ...config };
+  const conf: ComputedOptions<GenerateOptionsSync> = {
+    ...defaults,
+    ...definedOptions(config),
+  };
   const canvas = createImageCanvas(content, conf);
 
   const finalCanvas = conf.extensions.reduce<Canvas>(
