@@ -21,17 +21,45 @@
   ],
   "license": "ISC",
   "type": "commonjs",
-  "main": "index.js",
+  "main": "./index.cjs",
+  "types": "./index.d.cts",
   "exports": {
-    ".": "./index.js",
-    "./extensions/fileWriter": "./extensions/fileWriter.js",
-    "./extensions/bubbleTail": "./extensions/bubbleTail.js"
+    ".": {
+      "import": {
+        "types": "./index.d.mts",
+        "default": "./index.mjs"
+      },
+      "require": {
+        "types": "./index.d.cts",
+        "default": "./index.cjs"
+      }
+    },
+    "./extensions/fileWriter": {
+      "import": {
+        "types": "./extensions/fileWriter.d.mts",
+        "default": "./extensions/fileWriter.mjs"
+      },
+      "require": {
+        "types": "./extensions/fileWriter.d.cts",
+        "default": "./extensions/fileWriter.cjs"
+      }
+    },
+    "./extensions/bubbleTail": {
+      "import": {
+        "types": "./extensions/bubbleTail.d.mts",
+        "default": "./extensions/bubbleTail.mjs"
+      },
+      "require": {
+        "types": "./extensions/bubbleTail.d.cts",
+        "default": "./extensions/bubbleTail.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "scripts": {
     "prepare": "husky",
-    "clean": "rimraf dist",
-    "build": "npm run clean && tsc",
-    "package": "npm run build && cp package.json README.md LICENSE .npmignore dist/",
+    "build": "tsc && tsdown",
+    "package": "npm run build && cp package.json README.md LICENSE dist/",
     "test": "jest",
     "semantic-release": "semantic-release"
   },
@@ -56,9 +84,9 @@
     "jest": "^30.0.3",
     "lint-staged": "^17.7.1",
     "prettier": "^3.3.3",
-    "rimraf": "^6.0.1",
     "semantic-release": "^26.0.3",
     "ts-jest": "^29.2.5",
+    "tsdown": "^0.23.11",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.35.0"
   },
@@ -73,5 +101,6 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "sideEffects": false
 }
