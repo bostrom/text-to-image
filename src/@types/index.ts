@@ -12,6 +12,16 @@ export type GenerateFunctionSync<T extends GenerateOptionsSync> = (
   config?: T,
 ) => string;
 
+export type GenerateBufferFunction<T extends GenerateOptions> = (
+  content: string,
+  config?: T,
+) => Promise<Buffer>;
+
+export type GenerateBufferFunctionSync<T extends GenerateOptionsSync> = (
+  content: string,
+  config?: T,
+) => Buffer;
+
 export interface GenerateOptions {
   bgColor?: string | CanvasGradient | CanvasPattern;
   customHeight?: number;
@@ -26,8 +36,13 @@ export interface GenerateOptions {
   textColor?: string;
   verticalAlign?: VerticalAlign | (string & {});
   wordBreak?: WordBreak;
+  format?: ImageFormat;
+  quality?: number;
+  scale?: number;
   extensions?: Extension[];
 }
+
+export type ImageFormat = 'png' | 'jpeg';
 
 export type WordBreak = 'normal' | 'break-word';
 

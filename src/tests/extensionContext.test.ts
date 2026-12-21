@@ -1,5 +1,5 @@
 import { Canvas } from 'canvas';
-import { generate } from '..';
+import { generate, generateSync } from '..';
 
 const contextState = (canvas: Canvas) => {
   const ctx = canvas.getContext('2d');
@@ -33,6 +33,24 @@ describe('the canvas passed to extensions', () => {
             textAlign: 'center',
             textBaseline: 'top',
             fillStyle: '#ff0000',
+            transform: [1, 0, 0, 1, 0, 0],
+          });
+          return canvas;
+        },
+      ],
+    });
+  });
+
+  it('should be in device pixels when scaled', () => {
+    expect.assertions(2);
+    generateSync('Hello world', {
+      ...options,
+      scale: 2,
+      extensions: [
+        (canvas) => {
+          expect(canvas.width).toBe(800);
+          expect(contextState(canvas)).toMatchObject({
+            font: 'normal 40px Arial',
             transform: [1, 0, 0, 1, 0, 0],
           });
           return canvas;
