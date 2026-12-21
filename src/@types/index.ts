@@ -39,6 +39,7 @@ export interface GenerateOptions {
   format?: ImageFormat;
   quality?: number;
   scale?: number;
+  onWarning?: (message: string) => void;
   extensions?: Extension[];
 }
 

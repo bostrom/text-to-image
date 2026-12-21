@@ -325,19 +325,23 @@ describe('the text-to-image generator', () => {
   });
 
   it('should warn if the text is longer than customHeight', async () => {
+    const onWarning = jest.fn();
     const consoleSpy = jest.spyOn(console, 'warn');
-    consoleSpy.mockImplementation(() => undefined);
 
     await generate(
       'Lorem ipsum dolor sit amet. Saturation point fluidity ablative weathered sunglasses soul-delay vehicle dolphin neon fetishism 3D-printed gang.',
       {
         customHeight: 20,
+        onWarning,
       },
     );
+    generateSync('Lorem ipsum dolor sit amet.', { customHeight: 20 });
 
-    expect(consoleSpy).toHaveBeenCalledWith(
+    expect(onWarning).toHaveBeenCalledWith(
       'Text is longer than customHeight, clipping will occur.',
     );
+    expect(consoleSpy).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
   });
 
   it('should support vertical align', async () => {

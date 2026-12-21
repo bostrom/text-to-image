@@ -56,7 +56,7 @@ const createImageCanvas = (content: string, conf: ComputedOptions) => {
   const textHeightWithMargins = textHeight + margin * 2;
 
   if (conf.customHeight && conf.customHeight < textHeightWithMargins) {
-    console.warn('Text is longer than customHeight, clipping will occur.');
+    conf.onWarning('Text is longer than customHeight, clipping will occur.');
   }
 
   const height = conf.customHeight || textHeightWithMargins;
