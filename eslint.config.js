@@ -2,7 +2,10 @@ const eslint = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const eslintConfigPrettier = require('eslint-config-prettier/flat');
 const jestPlugin = require('eslint-plugin-jest');
-const importPlugin = require('eslint-plugin-import');
+const { importX, createNodeResolver } = require('eslint-plugin-import-x');
+const {
+  createTypeScriptImportResolver,
+} = require('eslint-import-resolver-typescript');
 
 module.exports = tseslint.config(
   {
@@ -12,8 +15,16 @@ module.exports = tseslint.config(
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
   eslintConfigPrettier,
-  importPlugin.flatConfigs.recommended,
-  importPlugin.flatConfigs.typescript,
+  importX.flatConfigs.recommended,
+  importX.flatConfigs.typescript,
+  {
+    settings: {
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver(),
+        createNodeResolver(),
+      ],
+    },
+  },
   {
     languageOptions: {
       parserOptions: {
@@ -33,13 +44,6 @@ module.exports = tseslint.config(
     // disable type-aware linting on JS files
     files: ['**/*.js', '**/*.cjs', '**/*.mjs'],
     extends: [eslint.configs.recommended],
-  },
-  {
-    // tsc already reports unresolved imports in TypeScript files
-    files: ['**/*.ts', '**/*.mts'],
-    rules: {
-      'import/no-unresolved': 'off',
-    },
   },
   {
     // enable jest rules on test files
